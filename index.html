@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CivicPulse</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f4f6fa; --card:#ffffff; --ink:#18212f; --muted:#667085; --line:#e3e8ef;
+  --brand:#2457d6; --brand-ink:#ffffff;
+  --crit:#b42318; --high:#e8590c; --med:#c98a04; --low:#2f9e5b; --none:#98a2b3;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f141c; --card:#171e29; --ink:#e7ecf3; --muted:#93a0b4; --line:#273142; --brand:#5b8def; --brand-ink:#0b1220; }
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:1200px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:18px;letter-spacing:.2px}
+.logo span{color:var(--brand)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;padding:8px 12px;border-radius:8px;color:var(--muted);font:inherit;cursor:pointer}
+nav button.active{background:var(--brand);color:var(--brand-ink)}
+nav button:hover:not(.active){background:var(--bg)}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.tab{display:none}.tab.active{display:block}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h2,.card h3{margin:0 0 10px;font-size:15px}
+.kpi .v{font-size:28px;font-weight:700}
+.kpi .l{color:var(--muted);font-size:12px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;background:var(--none)}
+.badge.Critical{background:var(--crit)}.badge.High{background:var(--high)}
+.badge.Medium{background:var(--med)}.badge.Low,.badge.Operational,.badge.Resolved{background:var(--low)}
+.badge.Failed,.badge.Open{background:var(--crit)}.badge.Anomalous{background:var(--high)}
+.badge.flag{background:var(--high)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+select,input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+button.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.btn.sec{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+button.btn.sm{padding:4px 9px;font-size:12px}
+button.btn:disabled{opacity:.5;cursor:wait}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.formgrid label{margin-top:0}
+.graphwrap{overflow-x:auto}
+.graphwrap svg{display:block;width:100%;height:auto;min-width:760px}
+svg text{font-family:inherit}
+.node rect{fill:var(--card);stroke:var(--line);stroke-width:1.5;rx:8}
+.node .bar{fill:var(--none)}
+.node text.nm{font-size:11.5px;font-weight:600;fill:var(--ink)}
+.node text.ct{font-size:10px;fill:var(--muted)}
+.node{cursor:pointer}
+.node.Critical rect{fill:var(--crit);stroke:var(--crit)}.node.High rect{fill:var(--high);stroke:var(--high)}
+.node.Medium rect{fill:var(--med);stroke:var(--med)}.node.Low rect{fill:var(--low);stroke:var(--low)}
+.node.Critical text,.node.High text,.node.Medium text,.node.Low text{fill:#fff}
+.node.source rect{fill:var(--crit);stroke:#000;stroke-width:3}
+.node.source text{fill:#fff}
+.node.sel rect{stroke:var(--brand);stroke-width:3}
+.node.anom .dot{display:block}
+.dot{display:none;fill:#ffd43b;stroke:#000;stroke-width:1}
+.edge{fill:none;stroke:var(--line);}
+.edge.hot{stroke:var(--crit);opacity:.9}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.riskbar{height:8px;border-radius:4px;background:var(--line);min-width:70px;overflow:hidden}
+.riskbar>div{height:100%;background:var(--high)}
+details summary{cursor:pointer;color:var(--brand)}
+.why{background:var(--bg);padding:8px 10px;border-radius:8px;margin-top:6px;font-size:12px}
+#toast{position:fixed;right:16px;bottom:16px;background:#101828;color:#fff;padding:10px 14px;border-radius:10px;display:none;max-width:380px;z-index:20}
+#toast.err{background:var(--crit)}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.summary .pill{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.summary .pill b{font-size:18px;display:block}
+ul.rec{margin:6px 0 0;padding-left:20px}
+.scroll{overflow-x:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo">Civic<span>Pulse</span></div>
+  <nav id="nav">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="sim">Dependency Network &amp; Simulation</button>
+    <button data-tab="anom">Anomaly Detection</button>
+    <button data-tab="hist">History</button>
+  </nav>
+  <div style="margin-left:auto" class="small muted">Demo data · fictional "Metro City" · simulation prototype</div>
+</div></header>
+
+<main>
+<!-- ============ OVERVIEW ============ -->
+<section id="tab-overview" class="tab active">
+  <div class="grid kpis" id="kpis"></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <div class="card" style="grid-column:1/-1">
+      <div class="row" style="justify-content:space-between"><h2>Infrastructure assets</h2>
+        <button class="btn sec sm" id="btn-reset">Reset demo data</button></div>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Zone</th><th>Criticality</th><th>Backup</th><th>Health</th></tr></thead>
+      <tbody id="assets-body"></tbody></table></div>
+    </div>
+    <div class="card" style="grid-column:1/-1"><h2>Latest analysis</h2><div id="latest-box" class="muted">No analysis yet. Go to “Dependency Network &amp; Simulation”.</div></div>
+  </div>
+</section>
+
+<!-- ============ SIMULATION ============ -->
+<section id="tab-sim" class="tab">
+  <div class="card">
+    <h2>Simulate an incident</h2>
+    <div class="formgrid">
+      <div><label for="f-asset">Affected asset</label><select id="f-asset"></select></div>
+      <div><label for="f-type">Incident type</label><select id="f-type"></select></div>
+      <div><label for="f-sev">Severity</label><select id="f-sev"></select></div>
+      <div><label for="f-method">Combination method</label><select id="f-method"></select></div>
+      <div><label for="f-desc">Description (optional)</label><input id="f-desc" maxlength="500" placeholder="Simulated power supply disruption"></div>
+      <div><button class="btn" id="btn-run" style="width:100%">Create &amp; analyse</button></div>
+    </div>
+    <p class="small muted" id="method-help" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>Dependency network <span class="small muted">(arrows point from provider to dependent; click a node for details)</span></h2>
+    <div class="graphwrap" id="graph"></div>
+    <div class="legend small">
+      <span><i style="background:var(--crit);border:2px solid #000"></i>Incident source</span>
+      <span><i style="background:var(--crit)"></i>Critical</span><span><i style="background:var(--high)"></i>High</span>
+      <span><i style="background:var(--med)"></i>Medium</span><span><i style="background:var(--low)"></i>Low</span>
+      <span><i style="background:var(--card);border:1px solid var(--line)"></i>Not affected</span>
+      <span><i style="background:#ffd43b;border-radius:50%;border:1px solid #000"></i>Anomalous telemetry</span>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+    <h3>Selected asset</h3><div id="node-detail" class="small muted">Click a node in the graph.</div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>Cascading risk analysis</h2><div id="results" class="muted">Run a simulation to see affected assets, risk scores and recommendations.</div></div>
+</section>
+
+<!-- ============ ANOMALY ============ -->
+<section id="tab-anom" class="tab">
+  <div class="card">
+    <h2>Telemetry monitor (synthetic readings)</h2>
+    <p class="small muted">Each asset has a latest simulated reading. The Isolation Forest scores it; a score above the threshold is flagged as <b>unusual</b>. A flag is a signal to investigate, not proof of failure.</p>
+    <div class="scroll"><table><thead><tr><th>Asset</th><th>Temp °C</th><th>Pressure bar</th><th>Vibration mm/s</th><th>Energy kW</th><th>Score</th><th>Status</th><th>Simulate new reading</th></tr></thead>
+    <tbody id="tel-body"></tbody></table></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>Model evaluation: Isolation Forest vs baselines</h2>
+    <div id="ml-eval" class="muted">Loading…</div>
+  </div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<section id="tab-hist" class="tab">
+  <div class="card"><h2>Incidents</h2><div class="scroll"><table><thead><tr><th>ID</th><th>Asset</th><th>Type</th><th>Severity</th><th>Status</th><th>Created (local time)</th><th></th></tr></thead><tbody id="inc-body"></tbody></table></div></div>
+  <div class="card" style="margin-top:14px"><h2>Analysis runs</h2><div class="scroll"><table><thead><tr><th>Run</th><th>Incident</th><th>Source asset</th><th>Severity</th><th>Method</th><th>Affected</th><th>High priority</th><th>Total risk</th><th>Overall</th><th></th></tr></thead><tbody id="run-body"></tbody></table></div></div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (n, d = 3) => (typeof n === "number" ? n.toFixed(d) : "–");
+const localTime = (ts) => { const d = new Date(String(ts).replace(" ", "T") + "Z"); return isNaN(d) ? ts : d.toLocaleString(); };
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    let msg = r.statusText;
+    try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch (e) {}
+    throw new Error(msg);
+  }
+  return r.json();
+}
+const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+
+let toastTimer;
+function toast(msg, isErr) {
+  const t = $("#toast"); t.textContent = msg; t.className = isErr ? "err" : ""; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), 4000);
+}
+
+const state = { meta: null, graph: null, analysis: null, selected: null, layout: null };
+
+// ---------------------------------------------------------------- tabs
+document.querySelectorAll("#nav button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+function showTab(name) {
+  document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === "tab-" + name));
+  if (name === "anom") { loadTelemetry(); loadEval(); }
+  if (name === "hist") loadHistory();
+}
+
+// ---------------------------------------------------------------- overview
+async function loadOverview() {
+  const [ov, g] = await Promise.all([api("/api/overview"), api("/api/graph")]);
+  state.graph = g;
+  const k = [
+    ["Assets", ov.assets], ["Dependencies", ov.dependencies], ["Open incidents", ov.open_incidents],
+    ["Analyses run", ov.analyses], ["Anomalous assets", ov.anomalous_assets],
+  ];
+  $("#kpis").innerHTML = k.map(([l, v]) => `<div class="card kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
+  $("#assets-body").innerHTML = g.nodes.map((a) =>
+    `<tr><td>${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.category)}</td><td>${esc(a.zone)}</td>
+     <td>${fmt(a.criticality, 2)}</td><td>${Math.round(a.redundancy * 100)}%</td><td><span class="badge ${esc(a.health)}">${esc(a.health)}</span></td></tr>`).join("");
+  const fa = $("#f-asset"), prev = fa.value;
+  fa.innerHTML = g.nodes.map((a) => `<option value="${esc(a.id)}">${esc(a.id)} – ${esc(a.name)}</option>`).join("");
+  if (prev) fa.value = prev;
+  renderGraph();
+}
+async function loadLatest() {
+  const a = await api("/api/analysis/latest");
+  if (a) { state.analysis = a; renderLatestBox(a); renderGraph(); renderResults(a); }
+}
+function renderLatestBox(a) {
+  const s = a.summary;
+  $("#latest-box").innerHTML = `<div class="summary">
+    <div class="pill"><span class="small muted">Source</span><b style="font-size:14px">${esc(a.source.name)}</b></div>
+    <div class="pill"><span class="small muted">Severity</span><b>${esc(a.severity)}</b></div>
+    <div class="pill"><span class="small muted">Affected</span><b>${s.affected_count}</b></div>
+    <div class="pill"><span class="small muted">High priority</span><b>${s.high_priority_count}</b></div>
+    <div class="pill"><span class="small muted">Overall</span><b><span class="badge ${esc(s.overall_level)}">${esc(s.overall_level)}</span></b></div></div>
+    <div class="small muted">Run #${a.analysis_id} · ${esc(localTime(a.created_at))} · ${esc(a.disclaimer)}</div>`;
+}
+
+// ---------------------------------------------------------------- form
+async function loadMeta() {
+  const m = await api("/api/meta"); state.meta = m;
+  $("#f-type").innerHTML = m.incident_types.map((t) => `<option>${esc(t)}</option>`).join("");
+  $("#f-sev").innerHTML = Object.entries(m.severities).map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (${v})</option>`).join("");
+  $("#f-sev").value = "High";
+  $("#f-method").innerHTML = Object.entries(m.methods).map(([k, v]) => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
+  const help = () => ($("#method-help").textContent = m.methods[$("#f-method").value]);
+  $("#f-method").addEventListener("change", help); help();
+}
+$("#btn-run").addEventListener("click", async () => {
+  const btn = $("#btn-run"); btn.disabled = true;
+  try {
+    const inc = await post("/api/incidents", {
+      asset_id: $("#f-asset").value, incident_type: $("#f-type").value,
+      severity: $("#f-sev").value, description: $("#f-desc").value,
+    });
+    const res = await post(`/api/incidents/${inc.id}/analyze?method=${encodeURIComponent($("#f-method").value)}`);
+    state.analysis = res; state.selected = null;
+    await loadOverview(); renderLatestBox(res); renderResults(res);
+    toast(`Analysis #${res.analysis_id} complete: ${res.summary.affected_count} assets affected`);
+  } catch (e) { toast(e.message, true); }
+  finally { btn.disabled = false; }
+});
+$("#btn-reset").addEventListener("click", async () => {
+  if (!confirm("Delete all incidents/analyses and restore the demo data?")) return;
+  try { await post("/api/reset"); state.analysis = null; state.selected = null;
+    $("#latest-box").textContent = "No analysis yet."; $("#results").textContent = "Run a simulation to see affected assets, risk scores and recommendations.";
+    await loadOverview(); toast("Demo data restored"); } catch (e) { toast(e.message, true); }
+});
+
+// ---------------------------------------------------------------- graph
+function computeLayout(nodes, edges) {
+  const layer = {}; nodes.forEach((n) => (layer[n.id] = 0));
+  for (let i = 0; i < nodes.length; i++) {
+    let changed = false;
+    edges.forEach((e) => { if (layer[e.source] + 1 > layer[e.target] && layer[e.source] + 1 < nodes.length) { layer[e.target] = layer[e.source] + 1; changed = true; } });
+    if (!changed) break;
+  }
+  const cols = {};
+  nodes.forEach((n) => (cols[layer[n.id]] = cols[layer[n.id]] || []).push(n));
+  const W = 170, H = 46, GX = 70, GY = 18;
+  const maxCol = Math.max(...Object.values(cols).map((c) => c.length));
+  const pos = {};
+  Object.keys(cols).forEach((l) => {
+    const col = cols[l].sort((a, b) => a.category.localeCompare(b.category) || a.id.localeCompare(b.id));
+    const colH = col.length * (H + GY) - GY, total = maxCol * (H + GY) - GY;
+    col.forEach((n, i) => (pos[n.id] = { x: 12 + l * (W + GX), y: 12 + (total - colH) / 2 + i * (H + GY) }));
+  });
+  const nLayers = Object.keys(cols).length;
+  return { pos, W, H, width: 24 + nLayers * (W + GX) - GX, height: 24 + maxCol * (H + GY) - GY };
+}
+function renderGraph() {
+  const g = state.graph; if (!g) return;
+  const L = (state.layout = computeLayout(g.nodes, g.edges));
+  const levels = {}, hot = new Set();
+  let sourceId = null;
+  if (state.analysis) {
+    sourceId = state.analysis.source.asset_id;
+    state.analysis.affected.forEach((a) => {
+      levels[a.asset_id] = a.level;
+      for (let i = 0; i < a.path.length - 1; i++) hot.add(a.path[i] + ">" + a.path[i + 1]);
+    });
+  }
+  const edges = g.edges.map((e) => {
+    const a = L.pos[e.source], b = L.pos[e.target];
+    const x1 = a.x + L.W, y1 = a.y + L.H / 2, x2 = b.x, y2 = b.y + L.H / 2, dx = Math.max(30, (x2 - x1) / 2);
+    const isHot = hot.has(e.source + ">" + e.target);
+    return `<path class="edge ${isHot ? "hot" : ""}" marker-end="url(#${isHot ? "ah" : "an"})" stroke-width="${(1 + e.strength * 2.2).toFixed(2)}" d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}"><title>${esc(e.source)} → ${esc(e.target)} · strength ${e.strength}${e.note ? " · " + esc(e.note) : ""}</title></path>`;
+  }).join("");
+  const nodes = g.nodes.map((n) => {
+    const p = L.pos[n.id]; const cls = ["node"];
+    if (n.id === sourceId) cls.push("source"); else if (levels[n.id]) cls.push(levels[n.id]);
+    if (n.health === "Anomalous") cls.push("anom");
+    if (n.id === state.selected) cls.push("sel");
+    const name = n.name.length > 24 ? n.name.slice(0, 23) + "…" : n.name;
+    return `<g class="${cls.join(" ")}" data-id="${esc(n.id)}" transform="translate(${p.x},${p.y})"><rect width="${L.W}" height="${L.H}"/>
+      <text class="nm" x="10" y="19">${esc(name)}</text><text class="ct" x="10" y="35">${esc(n.id)} · ${esc(n.category)}</text>
+      <circle class="dot" cx="${L.W - 12}" cy="12" r="5"/><title>${esc(n.name)} (${esc(n.health)})</title></g>`;
+  }).join("");
+  $("#graph").innerHTML = `<svg viewBox="0 0 ${L.width} ${L.height}" role="img" aria-label="Infrastructure dependency graph">
+    <defs><marker id="an" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#98a2b3"/></marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs>${edges}${nodes}</svg>`;
+  document.querySelectorAll("#graph .node").forEach((el) => el.addEventListener("click", () => selectNode(el.dataset.id)));
+}
+function selectNode(id) {
+  state.selected = id; renderGraph();
+  const g = state.graph, n = g.nodes.find((x) => x.id === id);
+  const deps = g.edges.filter((e) => e.target === id), sups = g.edges.filter((e) => e.source === id);
+  const nm = (i) => esc((g.nodes.find((x) => x.id === i) || {}).name || i);
+  const a = state.analysis && state.analysis.affected.find((x) => x.asset_id === id);
+  $("#node-detail").innerHTML = `<b>${esc(n.name)}</b> <span class="badge ${esc(n.health)}">${esc(n.health)}</span><br>
+    ${esc(n.category)} · ${esc(n.zone)} zone<br>Criticality ${fmt(n.criticality, 2)} · Backup ${Math.round(n.redundancy * 100)}%<br>
+    <span class="muted">${esc(n.description)}</span>
+    <div style="margin-top:6px"><b>Depends on:</b> ${deps.length ? deps.map((e) => `${nm(e.source)} (${e.strength})`).join(", ") : "nothing modelled"}</div>
+    <div><b>Supports:</b> ${sups.length ? sups.map((e) => `${nm(e.target)} (${e.strength})`).join(", ") : "nothing modelled"}</div>
+    ${a ? `<div style="margin-top:6px"><b>In current analysis:</b> risk ${fmt(a.risk_score)} (<span class="badge ${esc(a.level)}">${esc(a.level)}</span>)</div>` : ""}`;
+  $("#f-asset").value = id;
+}
+
+// ---------------------------------------------------------------- results
+function renderResults(a) {
+  const s = a.summary;
+  const maxRisk = Math.max(0.0001, ...a.affected.map((x) => x.risk_score));
+  const rows = a.affected.map((x, i) => `<tr>
+    <td>${i + 1}</td><td><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.path_names.join(" → "))}</span>
+      <details><summary class="small">Why this score?</summary><div class="why">${esc(x.explanation)}</div></details></td>
+    <td>${esc(x.category)}</td><td>${x.depth}</td><td>${fmt(x.raw_impact)}</td><td>${Math.round(x.redundancy * 100)}%</td><td>${fmt(x.criticality, 2)}</td>
+    <td style="min-width:110px"><div class="riskbar"><div style="width:${(x.risk_score / maxRisk) * 100}%"></div></div><b>${fmt(x.risk_score)}</b></td>
+    <td><span class="badge ${esc(x.level)}">${esc(x.level)}</span>${x.anomaly ? ' <span class="badge flag" title="Latest telemetry flagged as unusual">anomaly</span>' : ""}</td></tr>`).join("");
+  const recs = a.recommendations.map((r) => `<li><span class="badge ${esc(r.level)}">${esc(r.level)}</span> ${esc(r.text)}</li>`).join("");
+  $("#results").className = "";
+  $("#results").innerHTML = `<div class="summary">
+    <div class="pill"><span class="small muted">Incident source</span><b style="font-size:14px">${esc(a.source.name)}</b></div>
+    <div class="pill"><span class="small muted">Severity</span><b>${esc(a.severity)} (${a.severity_value})</b></div>
+    <div class="pill"><span class="small muted">Assets affected</span><b>${s.affected_count}</b></div>
+    <div class="pill"><span class="small muted">Critical / High</span><b>${s.critical_count} / ${s.high_count}</b></div>
+    <div class="pill"><span class="small muted">Medium / Low</span><b>${s.medium_count} / ${s.low_count}</b></div>
+    <div class="pill"><span class="small muted">Total risk</span><b>${fmt(s.total_risk, 2)}</b></div>
+    <div class="pill"><span class="small muted">Overall</span><b><span class="badge ${esc(s.overall_level)}">${esc(s.overall_level)}</span></b></div></div>
+    <div class="small muted" style="margin-bottom:8px">Method: <b>${esc(a.method)}</b> – ${esc(a.method_description)}. ${esc(a.formula)}.</div>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Asset</th><th>Category</th><th>Hops</th><th>Impact</th><th>Backup</th><th>Criticality</th><th>Risk</th><th>Level</th></tr></thead><tbody>${rows || '<tr><td colspan="9" class="muted">No downstream assets affected.</td></tr>'}</tbody></table></div>
+    <h3 style="margin-top:14px">Suggested priorities</h3>${recs ? `<ul class="rec">${recs}</ul>` : '<span class="muted">None – no medium or higher risks.</span>'}
+    <p class="small muted">${esc(a.disclaimer)} Suggestions are generic and for the simulated scenario only.</p>`;
+  renderGraph();
+}
+
+// ---------------------------------------------------------------- anomaly tab
+async function loadTelemetry() {
+  const rows = await api("/api/telemetry/latest");
+  $("#tel-body").innerHTML = rows.map((r) => {
+    const t = r.reading;
+    if (!t) return `<tr><td>${esc(r.name)}</td><td colspan="7" class="muted">no reading</td></tr>`;
+    return `<tr><td><b>${esc(r.name)}</b><br><span class="small muted">${esc(r.id)} · ${esc(r.category)}</span></td>
+      <td>${fmt(t.temperature, 1)}</td><td>${fmt(t.pressure, 2)}</td><td>${fmt(t.vibration, 2)}</td><td>${fmt(t.energy, 1)}</td>
+      <td>${fmt(t.anomaly_score)} <span class="small muted">/ ${fmt(r.threshold)}</span></td>
+      <td><span class="badge ${t.is_anomaly ? "Anomalous" : "Operational"}">${t.is_anomaly ? "Unusual" : "Normal"}</span>
+        ${t.injected ? `<br><span class="small muted">${t.is_anomaly ? "injected fault – detected" : "injected fault – <b>missed</b> by the model"}</span>` : ""}</td>
+      <td><button class="btn sec sm" data-sim="${esc(r.id)}" data-inj="0">Normal</button> <button class="btn sm" data-sim="${esc(r.id)}" data-inj="1">Inject anomaly</button></td></tr>`;
+  }).join("");
+  document.querySelectorAll("#tel-body button").forEach((b) => b.addEventListener("click", async () => {
+    try { await post("/api/telemetry/simulate", { asset_id: b.dataset.sim, inject_anomaly: b.dataset.inj === "1" });
+      await loadTelemetry(); await loadOverview(); } catch (e) { toast(e.message, true); }
+  }));
+}
+async function loadEval() {
+  try {
+    const ev = await api("/api/ml/evaluation"), s = ev.setup;
+    const pct = (v) => (v * 100).toFixed(1) + "%";
+    const best = Math.max(...ev.detectors.map((d) => d.f1));
+    $("#ml-eval").className = "";
+    $("#ml-eval").innerHTML = `<p class="small muted">Trained on ${s.train_normal} normal readings; thresholds calibrated on ${s.calibration_normal} held-out normal readings (target false-positive rate ${pct(s.target_fpr)}); tested on ${s.test_normal} normal + ${s.test_anomalies} injected anomalies (spike, correlation_break, drift).</p>
+    <div class="scroll"><table><thead><tr><th>Detector</th><th>Precision</th><th>Recall</th><th>F1</th><th>False-pos. rate</th><th>AUC</th><th>Recall: spike</th><th>Recall: correlation break</th><th>Recall: drift</th></tr></thead><tbody>
+    ${ev.detectors.map((d) => `<tr><td><b>${esc(d.name)}</b></td><td>${pct(d.precision)}</td><td>${pct(d.recall)}</td><td>${d.f1 === best ? "<b>" + fmt(d.f1) + "</b>" : fmt(d.f1)}</td><td>${pct(d.fpr)}</td><td>${fmt(d.auc)}</td>
+      <td>${pct(d.recall_by_type.spike)}</td><td>${pct(d.recall_by_type.correlation_break)}</td><td>${pct(d.recall_by_type.drift)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="small muted">${esc(ev.note)} Read results as behaviour on <i>simulated</i> data, not real equipment.</p>`;
+  } catch (e) { $("#ml-eval").textContent = "Could not load evaluation: " + e.message; }
+}
+
+// ---------------------------------------------------------------- history
+async function loadHistory() {
+  const [inc, runs] = await Promise.all([api("/api/incidents"), api("/api/analysis")]);
+  $("#inc-body").innerHTML = inc.map((i) => `<tr><td>${i.id}</td><td>${esc(i.asset_name)}</td><td>${esc(i.incident_type)}</td><td>${esc(i.severity)}</td>
+    <td><span class="badge ${esc(i.status)}">${esc(i.status)}</span></td><td>${esc(localTime(i.created_at))}</td>
+    <td>${i.status === "Open" ? `<button class="btn sec sm" data-res="${i.id}">Resolve</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="7" class="muted">No incidents yet.</td></tr>';
+  $("#run-body").innerHTML = runs.map((r) => `<tr><td>#${r.analysis_id}</td><td>${r.incident_id}</td><td>${esc(r.asset_name)}</td><td>${esc(r.severity)}</td><td>${esc(r.method)}</td>
+    <td>${r.affected_count}</td><td>${r.high_priority_count}</td><td>${fmt(r.total_risk, 2)}</td><td><span class="badge ${esc(r.overall_level)}">${esc(r.overall_level)}</span></td>
+    <td><button class="btn sec sm" data-view="${r.analysis_id}">View</button></td></tr>`).join("") || '<tr><td colspan="10" class="muted">No analyses yet.</td></tr>';
+  document.querySelectorAll("[data-res]").forEach((b) => b.addEventListener("click", async () => {
+    try { await post(`/api/incidents/${b.dataset.res}/resolve`); await loadHistory(); await loadOverview(); } catch (e) { toast(e.message, true); } }));
+  document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", async () => {
+    try { const a = await api(`/api/analysis/${b.dataset.view}`); state.analysis = a; showTab("sim"); renderLatestBox(a); renderResults(a); } catch (e) { toast(e.message, true); } }));
+}
+
+// ---------------------------------------------------------------- start
+(async function init() {
+  try { await loadMeta(); await loadOverview(); await loadLatest(); }
+  catch (e) { toast("Cannot reach the backend: " + e.message, true); }
+})();
+</script>
+</body>
+</html>
